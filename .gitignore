@@ -3,3 +3,4 @@
 .venv312/
 __pycache__/
 *.py[cod]
+.venv_old/
