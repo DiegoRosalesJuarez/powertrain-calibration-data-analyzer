@@ -1,236 +1,214 @@
 # Automated Powertrain Calibration Data Analyzer
 
-Stage 6: CSV ingestion, data quality validation, descriptive statistics, anomaly detection, engineering visualization, interactive Streamlit interface and automated engineering report generation.
+A Python and Streamlit tool for **automated post-processing of simulated
+powertrain test measurements**. It validates time-series data, calculates
+signal statistics, screens for sustained torque tracking deficits and thermal
+excursions, visualizes the evidence and generates an offline engineering report.
 
-This is a simulated measurement-analysis portfolio project; it does not calibrate
-an ECU or validate vehicle safety.
+The project demonstrates a measurement-analysis workflow relevant to HIL/SIL/VIL
+calibration and validation engineering. It does not connect to an ECU or
+perform calibration, closed-loop simulation, fault diagnosis or vehicle safety
+validation. All included measurements and screening criteria are synthetic or
+illustrative; they are not Ford or any other OEM specifications.
 
-## Setup (Windows PowerShell)
+## Demo
 
-Run from the extracted project folder (Python 3.12 used for verification).
-Streamlit 1.69.0 requires Python 3.11 or later. If your Stage 5 virtual
-environment already works, reuse it rather than creating a new one:
+![Running Streamlit application: drive cycle and dataset overview](outputs/screenshots/interface_overview.png)
+
+| Original demonstration dataset | Result |
+| --- | --- |
+| Recorded samples / signals | 3,000 / 7 |
+| Observed time span / estimated sample rate | 299.9 s / 10 Hz |
+| Sustained torque deficit | 181.9–190.1 s; peak 36.35% |
+| Sustained coolant excursion | 211.7–241.2 s; peak 114.76 °C |
+| Data-quality issues | 2 (invalid throttle, missing fuel rate) |
+
+The detector uses actual timestamps, data-validity checks, configurable
+thresholds and minimum event duration. Torque screening also requires
+sufficient and relatively stable demand. Missing evidence is not treated as
+a pass.
+
+[Example HTML report](outputs/reports/powertrain_engineering_report.html) ·
+[Engineering plots](outputs/plots/) ·
+[Verification evidence](docs/VERIFICATION.md)
+
+## Get started
+
+**Python 3.12 recommended** (tested with 3.12.16). Streamlit 1.69.0 requires
+Python 3.11 or later. The four direct dependencies in requirements.txt are
+pinned to the versions used in final verification; pip installs their
+dependencies automatically.
+
+### Windows PowerShell
+
+Open the project root in VS Code. Create the environment once; if you already
+have a working Python 3.12 environment from an earlier stage, skip the first
+command.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open the URL shown in the terminal (normally http://localhost:8501). The
+synthetic demo loads automatically. Explicitly calling the virtual
+environment's interpreter avoids VS Code selecting the system Python 3.10.
+If Python 3.12 is unavailable, install it first and verify with
+`py -3.12 --version`. If an existing environment uses Python 3.10, create
+a fresh Python 3.12 environment in a separate directory instead of trying to
+upgrade the old environment in place.
+
+### Linux/macOS
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run app.py
+```
+
+### Using the application
+
+1. Select **Synthetic demo** or **Upload CSV** (up to 20 MB).
+2. Review the Overview and Data quality views.
+3. Use Events to inspect the detected intervals, peak values, rule coverage
+   and an event detail plot.
+4. Review Signal plots and Statistics. Independent axes preserve units.
+5. Change the screening settings in the sidebar to explore sensitivity.
+6. Select Report, then **Download HTML report**. The report opens offline
+   with embedded plots and can be printed to PDF from a browser.
+
+Event, statistics and data-quality tables can be downloaded as CSV. Uploaded
+measurements are analyzed in memory; the app does not write uploaded files to
+disk.
+
+![Running Streamlit application: detected events and event investigation](outputs/screenshots/interface_events.png)
+
+## Input CSV
+
+Use a comma-separated header, decimal point and one row per time sample.
+Timestamps must be numeric, finite, non-negative, unique and strictly
+increasing, and at least two rows are required. Units are encoded in the
+headers; conversion and asynchronous logging alignment are outside scope.
+
+| Column | Unit | Required |
+| --- | --- | --- |
+| time_s | s | Yes |
+| engine_rpm | rpm | Yes |
+| engine_torque_nm | N·m | Yes |
+| vehicle_speed_kph | km/h | Yes |
+| throttle_pct | % | Yes |
+| coolant_temp_c | °C | Yes |
+| fuel_rate_lph | L/h | Yes |
+| torque_request_nm | N·m | Optional |
+
+The full schema, data-validity checks and rule mathematics are documented in
+[Engineering methods](docs/ENGINEERING_METHODS.md).
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[CSV measurements] --> B[data_io.py: parse and validate]
+    B --> C[Validated time-series and quality issues]
+    K[config.py: screening settings] --> D[analysis.py: statistics and events]
+    C --> D
+    D --> E[visualization.py: engineering figures]
+    C --> E
+    D --> F[report.py: HTML report]
+    E --> F
+    C --> F
+    D --> G[app.py: interactive views and downloads]
+    C --> G
+    E --> G
+    F --> G
+```
+
+| Component | Responsibility |
+| --- | --- |
+| src/data_io.py | CSV loading, schema and time-base validation, issue records |
+| src/config.py | Shared and validated screening thresholds |
+| src/analysis.py | Descriptive statistics, torque eligibility, event grouping and coverage |
+| src/visualization.py | Reusable Matplotlib figures with actual timestamps |
+| src/report.py | Self-contained HTML, dynamic findings, source checksum and plots |
+| app.py | Streamlit controls, views and download actions |
+| scripts/ | Standalone stage checks and controlled validation-case generator |
+| data/ | Original synthetic demo and two reproducible validation cases |
+| tests/ | Unit and integration tests |
+| docs/ | Engineering methods, verification evidence and portfolio preparation |
+| outputs/ | Example plots, actual application screenshots and sample HTML report |
+
+The diagram shows data dependencies, not a rigid execution order: the
+application and standalone scripts orchestrate shared functions. UI, plots
+and reports use the same validated data and rule configuration.
+
+## Reproduce the analysis
+
+Run from the project root using the environment's Python executable. On
+Linux/macOS, replace the executable prefix with `.venv/bin/python`.
+
+```powershell
 .\.venv\Scripts\python.exe -m scripts.check_data
 .\.venv\Scripts\python.exe -m scripts.check_statistics
 .\.venv\Scripts\python.exe -m scripts.check_anomalies
 .\.venv\Scripts\python.exe -m scripts.check_visualization
 .\.venv\Scripts\python.exe -m scripts.check_report
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## Design
+The plot and report scripts regenerate files in outputs/ using the original
+3,000-row demo and default criteria. The generated report timestamp will
+change; its source-file digest identifies the analyzed bytes.
 
-- `src/data_io.py` loads CSV files and returns cleaned numeric measurements and
-  traceable data-quality issues.
-- Required signals and engineering units are encoded in column names.
-- `torque_request_nm` is optional; it enables torque-tracking screening when present.
-- Invalid schema or timestamps block processing.
-- Missing, nonnumeric, nonfinite and out-of-range measurements are flagged and
-  masked as NaN without dropping otherwise useful samples.
-- Negative actual or requested torque is allowed. Elevated coolant temperature
-  remains a valid measurement and may trigger operational anomaly screening.
+### Controlled verification cases
 
-The supplied CSV has 3,000 samples and seven measurement signals. Two intentionally
-injected quality issues should be reported: throttle at 278.2 s and missing fuel
-rate at 283.7 s. The synthetic drive profile is not a closed-loop vehicle model.
-
-
-## Descriptive statistics
-
-- `src/analysis.py` provides `calculate_statistics(clean)` and
-  `summarize_dataset(clean)` independently of the UI.
-- Statistics exclude NaN values. The unavailable count includes both missing
-  and invalid measurements that were masked during validation.
-- Standard deviation describes the recorded valid values (population standard
-  deviation, ddof=0). Values are sample-weighted, not time-weighted.
-- Elapsed time is the difference between the last and first timestamps. The
-  estimated sampling rate is the inverse of the median sampling interval.
-- Discrepancies in sampling intervals are visible from their minimum and maximum.
-  The anomaly detector uses actual timestamps and breaks events at large sampling gaps.
-
-
-## Anomaly detection
-
-The screening thresholds in `src/config.py` are **illustrative** and not OEM
-calibration requirements or vehicle safety limits.
-
-| Rule | Condition | Minimum observed span |
-| --- | --- | --- |
-| Elevated coolant temperature | Coolant > 110 degC | 3.0 s |
-| Torque tracking deficit | Deficit > 25%; requested torque >= 100 Nm; throttle >= 35%; absolute requested torque rate <= 50 Nm/s | 1.0 s |
-
-Torque deficit (%) = 100 * (requested - actual) / requested, evaluated only under
-positive, sufficiently high requested torque. Requested torque rate is calculated
-from adjacent valid samples using their real time difference. The first sample
-and samples following a large gap cannot establish request stability.
-
-`group_events()` converts consecutive violating samples into observed events.
-A nonviolating or unavailable measurement splits a group. A timestamp gap larger
-than 2.5 times the median interval also splits a group by default (0.25 s for the
-synthetic dataset). Duration = last violating timestamp - first violating
-timestamp. The tool does not extrapolate beyond observed samples.
-
-`detect_anomalies(clean, config)` returns an event table and rule evaluation
-summary. A missing requested-torque signal, or no eligible operating conditions,
-is reported as not evaluated, not as a pass. Zero detected events does not
-demonstrate the absence of faults. Data-quality issues remain separate.
-
-Run the default screening script to reproduce the expected events:
-
-| Rule | First / last violating timestamp | Observed span | Peak |
-| --- | --- | --- | --- |
-| Torque tracking deficit | 181.9 / 190.1 s | 8.2 s | 36.35% |
-| Elevated coolant temperature | 211.7 / 241.2 s | 29.5 s | 114.76 degC |
-
-The steady-demand filter and persistence criteria reduce some transient false
-positives, but remain deliberately simplified: they do not model ECU protections,
-gear shifts, torque arbitration, all load transitions or the expected dynamic
-response. The detector also assumes the supplied signals share a time base.
-It may miss intermittent excursions or limitations outside the configured
-operating window. The relative gap criterion depends on the median interval,
-so a severely sparse capture or mixed sampling rates require further review.
-These results are simulated screening observations, not confirmed diagnoses.
-
-
-## Engineering visualization
-
-Install the updated requirements to add Matplotlib. Run
-`python -m scripts.check_visualization` from the project root. It generates PNG
-figures in `outputs/plots/` from the supplied CSV using the current diagnostic
-configuration.
-
-- `overview.png`: synchronized vehicle speed, engine RPM and throttle position.
-- `torque_tracking.png`: actual and requested torque in Nm, with a separate
-  diagnostic deficit panel in percent and the configured screening threshold.
-- `coolant_temperature.png`: measured coolant temperature, configured limit,
-  detected event interval and peak measurement.
-- `fuel_rate.png`: volumetric fuel rate in L/h with event context.
-- `torque_tracking_detail.png`: magnified event view, generated when the detector
-  finds a torque tracking event.
-
-The reusable functions in `src/visualization.py` return Matplotlib Figure
-objects, without opening windows or writing files. The script handles export;
-the same objects can later be displayed in Streamlit or embedded in reports.
-
-Signals with different engineering units use independent, shared-time axes.
-Requested and actual torque share one axis because they use the same units.
-Purple and orange shading represent detected torque and thermal event intervals,
-respectively. Cross markers at the top of signal axes indicate unavailable
-samples at those timestamps; their vertical position is not a measurement.
-NaN samples and timestamp gaps remain discontinuities, never interpolated.
-
-The shared `calculate_torque_metrics()` function in `src/analysis.py` supplies
-both the detector and the torque deficit figure. A blank deficit trace means
-the rule's operating conditions were not met or required data was unavailable;
-it does not mean zero deficit. A missing requested-torque signal produces an
-explicit diagnostic-unavailable message. Event shading and peaks come directly
-from the event table. When changing thresholds, rerun detection with the same
-configuration before generating figures.
-
-These plots describe simulated measurements. Fuel rate is not distance-normalized
-fuel economy, the vehicle speed is prescribed rather than a closed-loop response,
-and observed deviations do not establish root cause or real vehicle safety.
-
-
-## Streamlit application
-
-From the project root, install the updated requirements and launch:
+The original demo is preserved as a fixed regression fixture. In addition to
+it, use a separate, deterministic generator:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m scripts.generate_validation_data
 ```
 
-Open the local URL printed in the terminal (normally http://localhost:8501).
-Streamlit 1.69.0 is pinned because the UI and file-upload integration tests
-were verified with this version. No separate browser testing package is required
-to run either the app or the automated test suite.
+Upload either CSV in data/validation/ with default settings:
 
-The **Synthetic demo** opens automatically. **Upload CSV** accepts the defined
-measurement schema (up to 20 MB), with requested torque optional. A malformed
-schema or invalid time base blocks analysis and shows an error. Missing or invalid
-signal values are reported separately. No uploaded files are written to disk by
-the application.
+| Case | Expected operating events | Expected data-quality issues |
+| --- | ---: | ---: |
+| nominal.csv | 0; both rules evaluated | 0 |
+| injected_faults.csv | 2 (torque deficit and thermal excursion) | 2 |
 
-The sidebar exposes the thermal and torque deficit thresholds, minimum
-durations, torque-demand filters and gap factor. Changing a setting reruns
-validation, analysis and the current view with a single configuration.
+The generator makes prescribed signal profiles with known injected
+deviations; it does not recreate the original demo or model vehicle dynamics.
+The short thermal excursion in injected_faults.csv is deliberately excluded
+by the persistence criterion. See [Verification](docs/VERIFICATION.md) for
+exact expected intervals and tests.
 
-| View | Purpose |
-| --- | --- |
-| Overview | Dataset metadata and synchronized drive-cycle signals |
-| Events | Event table, selected-event investigation and rule coverage |
-| Signal plots | Torque, temperature, fuel rate or up to four selected signals |
-| Statistics | Data availability and numerical signal characterization |
-| Data quality | Traceable missing/invalid measurements and cleaned data preview |
-| Report | Download a consolidated HTML engineering report for the current analysis |
+## Limitations and engineering interpretation
 
-The Events, Statistics and Data quality views can export their corresponding
-machine-readable CSV tables. The Report view exports the consolidated engineering
-report, including figures and the current screening criteria.
+- Thresholds are configurable examples, not calibrated ECU protections or OEM
+  acceptance limits. Detection does not establish an underlying cause.
+- Only synchronized CSV data is supported; no CAN/ASAM ingestion, time
+  alignment, live HIL/VIL connection or ECU flashing is implemented.
+- No physics-based engine/vehicle, actuator, or thermal model is used.
+  Prescribed signal relationships are not proof of vehicle performance.
+- Data-quality issues are separated from operating events. Missing samples
+  are not interpolated and long time gaps break events.
+- Rules cover selected operating conditions only; zero detected events is not
+  proof of a fault-free system or vehicle safety.
+- Fuel rate is a volumetric rate, not distance-normalized fuel economy.
+- The local UI recomputes on changes. Performance for long, high-frequency or
+  asynchronous captures has not been characterized. The report displays
+  at most 200 quality detail rows; the full issue CSV is available via the UI.
 
-The screenshots in `outputs/screenshots/` were captured from the running
-Streamlit application using the synthetic demo, not generated mockups.
-The app is intentionally local and reruns the analysis on changes; large
-files may take longer than the small demonstration dataset.
+## Further reading
 
-## Automated engineering report
+- [Engineering methods and design decisions](docs/ENGINEERING_METHODS.md)
+- [Verification matrix and evidence](docs/VERIFICATION.md)
+- For a personal interview demonstration and publishing checklist, see the
+  separate portfolio guide in the project delivery.
 
-Select **Report** in the Streamlit application and click **Download HTML report**.
-The report can be opened offline in a browser or printed to PDF using the
-browser's print dialog. No additional Python dependencies are required.
+## Technology
 
-Alternatively, run the standalone example from the project root:
+Python · Pandas · NumPy · Matplotlib · Streamlit · standard-library unittest
 
-```powershell
-.\.venv\Scripts\python.exe -m scripts.check_report
-```
-
-The generated sample is saved as
-`outputs/reports/powertrain_engineering_report.html`. The application and
-standalone script use the same report generator.
-
-- `src/report.py`: `generate_report()` accepts the validated measurements,
-  quality issues, current diagnostic configuration, detected events and rule
-  coverage. It returns a complete HTML document without writing to disk.
-- `build_conclusions()` translates the actual screening results into concise
-  findings and suggested engineering follow-up. It distinguishes rules with
-  zero detected events from rules with no eligible data.
-- `_figure_html()` converts Matplotlib figures into in-memory PNG images using
-  `BytesIO` and embeds them as Base64 data in the report. No external image
-  files or network connection are required.
-- `scripts/check_report.py` reads the synthetic dataset, calculates the analysis
-  and writes the example HTML file.
-- `app.py` uses the exact analysis and configuration currently displayed
-  in Streamlit. The source-file SHA-256 digest identifies the original input
-  bytes and the UTC generation timestamp records when the report was produced.
-
-The report includes dataset metadata, statistics, event intervals, peak and mean
-values, evaluation coverage, diagnostic thresholds, quality issues, plots,
-conclusions and limitations. Quality detail is limited to the first 200 issue
-records to keep the document manageable; the total counts are not truncated.
-Use the Data quality view to export the complete issue table.
-
-Experiment: change the torque deficit threshold to 40% and the coolant
-temperature threshold to 120 degC, then export a new report. The synthetic
-demo should report zero detected operating events while still reporting both
-data-quality issues. This demonstrates configuration sensitivity, not a vehicle
-safety pass or the absence of actual faults.
-
-## Verification
-
-Run all 59 automated tests using the unittest command above. The suite
-includes data ingestion, statistics, anomaly detection, visualization,
-nine Streamlit AppTest integration tests and seven report tests. Report
-tests cover dynamic conclusions, missing signals, configuration changes,
-embedded figures, escaping input text, and large issue tables.
-
-The sample report was also opened in a browser without external assets;
-the actual Streamlit download was checked for the expected event results,
-source checksum and five embedded plots. The Report view screenshot is in
-`outputs/screenshots/interface_report.png`.
+Independent learning project. No proprietary OEM measurements, thresholds,
+test requirements or calibration files are intended to be included.
