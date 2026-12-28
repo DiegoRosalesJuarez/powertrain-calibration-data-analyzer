@@ -114,11 +114,6 @@ and reports use the same validated data and rule configuration.
   asynchronous captures has not been characterized. The report displays
   at most 200 quality detail rows; the full issue CSV is available via the UI.
 
-## Further reading
-
-- [Engineering methods and design decisions](docs/ENGINEERING_METHODS.md)
-- [Verification matrix and evidence](docs/VERIFICATION.md)
-
 ## Technology
 
 Python · Pandas · NumPy · Matplotlib · Streamlit · standard-library unittest
