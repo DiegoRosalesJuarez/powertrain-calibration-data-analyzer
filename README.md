@@ -104,45 +104,6 @@ The diagram shows data dependencies, not a rigid execution order: the
 application and standalone scripts orchestrate shared functions. UI, plots
 and reports use the same validated data and rule configuration.
 
-## Reproduce the analysis
-
-Run from the project root using the environment's Python executable. On
-Linux/macOS, replace the executable prefix with `.venv/bin/python`.
-
-```powershell
-.\.venv\Scripts\python.exe -m scripts.check_data
-.\.venv\Scripts\python.exe -m scripts.check_statistics
-.\.venv\Scripts\python.exe -m scripts.check_anomalies
-.\.venv\Scripts\python.exe -m scripts.check_visualization
-.\.venv\Scripts\python.exe -m scripts.check_report
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-The plot and report scripts regenerate files in outputs/ using the original
-3,000-row demo and default criteria. The generated report timestamp will
-change; its source-file digest identifies the analyzed bytes.
-
-### Controlled verification cases
-
-The original demo is preserved as a fixed regression fixture. In addition to
-it, use a separate, deterministic generator:
-
-```powershell
-.\.venv\Scripts\python.exe -m scripts.generate_validation_data
-```
-
-Upload either CSV in data/validation/ with default settings:
-
-| Case | Expected operating events | Expected data-quality issues |
-| --- | ---: | ---: |
-| nominal.csv | 0; both rules evaluated | 0 |
-| injected_faults.csv | 2 (torque deficit and thermal excursion) | 2 |
-
-The generator makes prescribed signal profiles with known injected
-deviations; it does not recreate the original demo or model vehicle dynamics.
-The short thermal excursion in injected_faults.csv is deliberately excluded
-by the persistence criterion. See [Verification](docs/VERIFICATION.md) for
-exact expected intervals and tests.
 
 ## Limitations and engineering interpretation
 
