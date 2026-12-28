@@ -5,11 +5,8 @@ powertrain test measurements**. It validates time-series data, calculates
 signal statistics, screens for sustained torque tracking deficits and thermal
 excursions, visualizes the evidence and generates an offline engineering report.
 
-The project demonstrates a measurement-analysis workflow relevant to HIL/SIL/VIL
-calibration and validation engineering. It does not connect to an ECU or
-perform calibration, closed-loop simulation, fault diagnosis or vehicle safety
-validation. All included measurements and screening criteria are synthetic or
-illustrative; they are not Ford or any other OEM specifications.
+The project demonstrates a measurement-analysis workflow relevant to
+calibration and validation engineering. 
 
 ## Demo
 
