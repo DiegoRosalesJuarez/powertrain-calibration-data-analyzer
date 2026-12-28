@@ -29,41 +29,6 @@ a pass.
 [Engineering plots](outputs/plots/) ·
 [Verification evidence](docs/VERIFICATION.md)
 
-## Get started
-
-**Python 3.12 recommended** (tested with 3.12.16). Streamlit 1.69.0 requires
-Python 3.11 or later. The four direct dependencies in requirements.txt are
-pinned to the versions used in final verification; pip installs their
-dependencies automatically.
-
-### Windows PowerShell
-
-Open the project root in VS Code. Create the environment once; if you already
-have a working Python 3.12 environment from an earlier stage, skip the first
-command.
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-Open the URL shown in the terminal (normally http://localhost:8501). The
-synthetic demo loads automatically. Explicitly calling the virtual
-environment's interpreter avoids VS Code selecting the system Python 3.10.
-If Python 3.12 is unavailable, install it first and verify with
-`py -3.12 --version`. If an existing environment uses Python 3.10, create
-a fresh Python 3.12 environment in a separate directory instead of trying to
-upgrade the old environment in place.
-
-### Linux/macOS
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m streamlit run app.py
-```
-
 ### Using the application
 
 1. Select **Synthetic demo** or **Upload CSV** (up to 20 MB).
