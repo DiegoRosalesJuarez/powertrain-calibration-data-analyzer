@@ -126,12 +126,8 @@ and reports use the same validated data and rule configuration.
 
 - [Engineering methods and design decisions](docs/ENGINEERING_METHODS.md)
 - [Verification matrix and evidence](docs/VERIFICATION.md)
-- For a personal interview demonstration and publishing checklist, see the
-  separate portfolio guide in the project delivery.
 
 ## Technology
 
 Python · Pandas · NumPy · Matplotlib · Streamlit · standard-library unittest
 
-Independent learning project. No proprietary OEM measurements, thresholds,
-test requirements or calibration files are intended to be included.
