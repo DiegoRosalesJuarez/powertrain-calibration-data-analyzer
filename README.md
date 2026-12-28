@@ -25,10 +25,6 @@ thresholds and minimum event duration. Torque screening also requires
 sufficient and relatively stable demand. Missing evidence is not treated as
 a pass.
 
-[Example HTML report](outputs/reports/powertrain_engineering_report.html) ·
-[Engineering plots](outputs/plots/) ·
-[Verification evidence](docs/VERIFICATION.md)
-
 ### Using the application
 
 1. Select **Synthetic demo** or **Upload CSV** (up to 20 MB).
@@ -113,10 +109,6 @@ and reports use the same validated data and rule configuration.
   alignment, live HIL/VIL connection or ECU flashing is implemented.
 - No physics-based engine/vehicle, actuator, or thermal model is used.
   Prescribed signal relationships are not proof of vehicle performance.
-- Data-quality issues are separated from operating events. Missing samples
-  are not interpolated and long time gaps break events.
-- Rules cover selected operating conditions only; zero detected events is not
-  proof of a fault-free system or vehicle safety.
 - Fuel rate is a volumetric rate, not distance-normalized fuel economy.
 - The local UI recomputes on changes. Performance for long, high-frequency or
   asynchronous captures has not been characterized. The report displays
